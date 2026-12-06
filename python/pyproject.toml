@@ -1,0 +1,19 @@
+[project]
+name = "fichero-studio"
+version = "1.0.0"
+description = "Easy label app + MCP server for the Fichero / AiYin D11s label printer"
+requires-python = ">=3.10"
+dependencies = [
+    "fichero-printer @ git+https://github.com/0xMH/fichero-printer",
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+    "python-multipart",
+    "pillow",
+    "qrcode",
+    "python-barcode",
+    "httpx",
+    "mcp>=1.2,<2",
+]
+
+[tool.uv]
+package = false

@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fichero Studio</title>
+<style>
+  :root {
+    --accent: #2563eb; --accent-dark: #1d4ed8; --accent-soft: #eff4ff;
+    --bg: #f5f6f8; --card: #fff; --text: #1b1f27; --muted: #6b7280; --line: #e3e6eb;
+    --ok: #16a34a; --warn: #f59e0b; --err: #dc2626; --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 16px 16px 48px; }
+  header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+  h1 { font-size: 22px; margin: 0; flex: 1 1 auto; letter-spacing: -.01em; }
+  h1 span { color: var(--accent); }
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px;
+    border-radius: 999px; font-size: 14px; font-weight: 600;
+    background: #e5e7eb; color: #4b5563;
+  }
+  .pill::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+  .pill.ok { background: #dcfce7; color: #15803d; }
+  .pill.busy { background: #fef3c7; color: #b45309; }
+  .card {
+    background: var(--card); border-radius: var(--radius); padding: 16px;
+    margin-bottom: 14px; box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 4px 14px rgba(0,0,0,.04);
+  }
+  .tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .tile {
+    border: 2px solid var(--line); background: #fff; border-radius: 14px;
+    padding: 12px 4px; font: inherit; font-weight: 600; font-size: 14px;
+    cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px;
+    color: var(--text);
+  }
+  .tile .ico { font-size: 22px; line-height: 1; }
+  .tile.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-dark); }
+  label.lbl { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin: 0 0 6px; }
+  .field { margin-bottom: 14px; }
+  .field:last-child { margin-bottom: 0; }
+  input[type=text], input[type=number], textarea, select {
+    width: 100%; font: inherit; padding: 12px 14px; border: 2px solid var(--line);
+    border-radius: 12px; background: #fff; color: var(--text); outline: none;
+  }
+  textarea { resize: vertical; min-height: 84px; font-size: 18px; }
+  input:focus, textarea:focus, select:focus { border-color: var(--accent); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+  .toggles { display: flex; flex-wrap: wrap; gap: 8px; }
+  .toggle {
+    display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px;
+    border: 2px solid var(--line); border-radius: 999px; cursor: pointer;
+    font-weight: 600; font-size: 14px; user-select: none;
+  }
+  .toggle input { display: none; }
+  .toggle.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-dark); }
+  .toggle.on::before { content: "\2713"; }
+  .drop {
+    border: 2px dashed #c3c9d4; border-radius: 14px; padding: 24px 12px;
+    text-align: center; color: var(--muted); cursor: pointer;
+  }
+  .drop.over { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-dark); }
+  .drop strong { color: var(--text); display: block; margin-bottom: 4px; }
+  .stage {
+    background: repeating-conic-gradient(#eceef2 0 25%, #f6f7f9 0 50%) 0 0 / 20px 20px;
+    border-radius: 12px; padding: 22px 12px; text-align: center; overflow-x: auto;
+    min-height: 160px; display: flex; align-items: center; justify-content: center;
+  }
+  #preview {
+    image-rendering: pixelated; background: #fff; display: none;
+    box-shadow: 0 2px 4px rgba(0,0,0,.15), 0 10px 24px rgba(0,0,0,.12);
+    border-radius: 3px; max-width: 100%; height: auto;
+  }
+  #placeholder { color: var(--muted); font-size: 14px; }
+  #preview-err { color: var(--err); font-size: 14px; margin-top: 10px; white-space: pre-wrap; display: none; }
+  .preview-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .preview-head h2 { margin: 0; font-size: 16px; }
+  .preview-head small { color: var(--muted); }
+  .btn {
+    font: inherit; font-weight: 700; border: 0; border-radius: 12px; cursor: pointer;
+    padding: 10px 16px; background: #e8ebf0; color: var(--text);
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn:hover { filter: brightness(.97); }
+  .btn:disabled { opacity: .55; cursor: not-allowed; }
+  .btn.accent { background: var(--accent); color: #fff; }
+  .btn.accent:hover:not(:disabled) { background: var(--accent-dark); filter: none; }
+  .print {
+    width: 100%; font-size: 22px; padding: 20px; border-radius: 16px; margin-bottom: 14px;
+    box-shadow: 0 6px 18px rgba(37,99,235,.35);
+  }
+  .spin {
+    width: 16px; height: 16px; border-radius: 50%;
+    border: 3px solid currentColor; border-right-color: transparent;
+    animation: spin .7s linear infinite; display: none;
+  }
+  .loading .spin { display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .favs-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .favs-head h2 { margin: 0; font-size: 16px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    display: inline-flex; align-items: center; background: var(--accent-soft);
+    border-radius: 999px; overflow: hidden; font-size: 14px; font-weight: 600;
+  }
+  .chip button { font: inherit; border: 0; background: none; cursor: pointer; color: var(--accent-dark); padding: 8px 6px 8px 14px; font-weight: 600; }
+  .chip .x { padding: 8px 12px 8px 6px; color: var(--muted); font-size: 16px; line-height: 1; }
+  .chip .x:hover { color: var(--err); }
+  .empty { color: var(--muted); font-size: 14px; }
+  footer { text-align: center; color: var(--muted); font-size: 13px; margin-top: 20px; }
+  #toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 30px);
+    background: var(--ok); color: #fff; padding: 14px 20px; border-radius: 14px;
+    font-weight: 600; box-shadow: 0 8px 24px rgba(0,0,0,.25); opacity: 0;
+    pointer-events: none; transition: .25s; max-width: calc(100% - 32px); z-index: 10;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  #toast.err { background: var(--err); }
+  [hidden] { display: none !important; }
+  @media (max-width: 480px) {
+    .tile { font-size: 12px; padding: 10px 2px; }
+    .tile .ico { font-size: 20px; }
+    .wrap { padding: 12px 12px 40px; }
+    .print { font-size: 20px; padding: 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Fichero <span>Studio</span></h1>
+    <span id="pill" class="pill">Niet verbonden</span>
+    <button id="connect" class="btn" type="button"><span class="spin"></span><span id="connect-label">Verbinden</span></button>
+  </header>
+
+  <section class="card">
+    <div class="tiles" id="tiles"></div>
+  </section>
+
+  <section class="card">
+    <div class="field" id="f-text">
+      <label class="lbl" for="text">Tekst</label>
+      <textarea id="text" rows="3" placeholder="Typ hier je tekst (max. 3 regels)"></textarea>
+    </div>
+    <div class="field" id="f-subtext">
+      <label class="lbl" for="subtext">Kleine tekst (optioneel)</label>
+      <input type="text" id="subtext">
+    </div>
+    <div class="field" id="f-qr">
+      <label class="lbl" for="qr">QR-inhoud (link of tekst)</label>
+      <input type="text" id="qr" placeholder="https://...">
+    </div>
+    <div class="field" id="f-barcode">
+      <label class="lbl" for="barcode">Barcodewaarde</label>
+      <input type="text" id="barcode" placeholder="123456789">
+    </div>
+    <div class="field" id="f-image">
+      <div class="drop" id="drop" tabindex="0">
+        <strong id="drop-title">Sleep een afbeelding hierheen</strong>
+        <span id="drop-sub">of klik om een PNG/JPG te kiezen</span>
+      </div>
+      <input type="file" id="file" accept="image/png,image/jpeg" hidden>
+      <div style="margin-top:12px" class="toggles">
+        <label class="toggle on" id="t-dither"><input type="checkbox" id="dither" checked> Foto-modus (dithering)</label>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="grid" style="margin-bottom:14px">
+      <div>
+        <label class="lbl" for="label_mm">Labellengte</label>
+        <select id="label_mm">
+          <option value="22">22 mm</option>
+          <option value="30" selected>30 mm</option>
+          <option value="40">40 mm</option>
+          <option value="50">50 mm</option>
+        </select>
+      </div>
+      <div>
+        <label class="lbl" for="fit">Printvlak</label>
+        <select id="fit">
+          <option value="max" selected>Maximaal</option>
+          <option value="center">Gecentreerd</option>
+        </select>
+      </div>
+      <div id="f-align">
+        <label class="lbl" for="align">Uitlijning</label>
+        <select id="align">
+          <option value="left">Links</option>
+          <option value="center" selected>Midden</option>
+        </select>
+      </div>
+    </div>
+    <div class="toggles" id="f-toggles">
+      <label class="toggle on" id="t-bold"><input type="checkbox" id="bold" checked> Vet</label>
+      <label class="toggle" id="t-border"><input type="checkbox" id="border"> Rand</label>
+      <label class="toggle" id="t-invert"><input type="checkbox" id="invert"> Omkeren (wit op zwart)</label>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="preview-head">
+      <h2>Voorbeeld</h2>
+      <small id="size-info"></small>
+    </div>
+    <div class="stage">
+      <img id="preview" alt="Voorbeeld van het label">
+      <span id="placeholder">Typ iets om het label te zien.</span>
+    </div>
+    <div id="preview-err"></div>
+  </section>
+
+  <section class="card">
+    <div class="grid">
+      <div>
+        <label class="lbl" for="copies">Aantal</label>
+        <input type="number" id="copies" min="1" max="20" value="1" inputmode="numeric">
+      </div>
+      <div>
+        <label class="lbl" for="density">Donkerte</label>
+        <select id="density">
+          <option value="0">Licht</option>
+          <option value="1">Normaal</option>
+          <option value="2" selected>Donker</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <button id="print" class="btn accent print" type="button"><span class="spin"></span><span id="print-label">Afdrukken</span></button>
+
+  <section class="card">
+    <div class="favs-head">
+      <h2>Favorieten</h2>
+      <button id="save-fav" class="btn" type="button">Bewaar als favoriet</button>
+    </div>
+    <div class="chips" id="favs"></div>
+  </section>
+
+  <footer>Agents kunnen ook printen via de MCP-server of POST /api/print.</footer>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+
+  const TEMPLATES = [
+    { id: "text", label: "Tekst", ico: "Aa" },
+    { id: "qr", label: "QR-code", ico: "▦" },
+    { id: "barcode", label: "Barcode", ico: "|||" },
+    { id: "date", label: "Datum", ico: "📅" },
+    { id: "image", label: "Afbeelding", ico: "🖼" },
+  ];
+  // Which fields are visible per template.
+  const FIELDS = {
+    text: ["text", "subtext"],
+    qr: ["text", "qr"],
+    barcode: ["text", "barcode"],
+    date: ["text", "subtext"],
+    image: ["image"],
+  };
+  const ALL_FIELDS = ["text", "subtext", "qr", "barcode", "image"];
+  const TOGGLES = ["bold", "border", "invert"];
+
+  const state = { template: "text", file: null };
+
+  // ---------- storage (localStorage with in-memory fallback) ----------
+  const memStore = {};
+  const store = {
+    get(key) {
+      try { const v = localStorage.getItem(key); if (v !== null) return v; } catch (e) {}
+      return key in memStore ? memStore[key] : null;
+    },
+    set(key, val) {
+      memStore[key] = val;
+      try { localStorage.setItem(key, val); } catch (e) {}
+    },
+  };
+
+  // ---------- toast ----------
+  let toastTimer;
+  function toast(msg, isErr) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.toggle("err", !!isErr);
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), isErr ? 6000 : 3500);
+  }
+
+  // ---------- templates & visibility ----------
+  function buildTiles() {
+    const box = $("tiles");
+    TEMPLATES.forEach((t) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "tile";
+      b.dataset.id = t.id;
+      b.innerHTML = '<span class="ico"></span><span></span>';
+      b.children[0].textContent = t.ico;
+      b.children[1].textContent = t.label;
+      b.addEventListener("click", () => setTemplate(t.id));
+      box.appendChild(b);
+    });
+  }
+
+  function setTemplate(id) {
+    state.template = id;
+    document.querySelectorAll(".tile").forEach((b) => b.classList.toggle("active", b.dataset.id === id));
+    const vis = FIELDS[id];
+    ALL_FIELDS.forEach((f) => { $("f-" + f).hidden = !vis.includes(f); });
+    // Alignment, bold, border, invert only apply to rendered templates.
+    const isImg = id === "image";
+    $("f-align").hidden = isImg;
+    $("f-toggles").hidden = isImg;
+    schedulePreview();
+  }
+
+  // ---------- reading settings ----------
+  function body() {
+    return {
+      template: state.template,
+      text: $("text").value.split("\n").slice(0, 3).join("\n"),
+      subtext: $("subtext").value,
+      qr: $("qr").value,
+      barcode: $("barcode").value,
+      label_mm: parseInt($("label_mm").value, 10),
+      fit: $("fit").value,
+      align: $("align").value,
+      bold: $("bold").checked,
+      border: $("border").checked,
+      invert: $("invert").checked,
+    };
+  }
+
+  function clampCopies() {
+    let n = parseInt($("copies").value, 10);
+    if (isNaN(n) || n < 1) n = 1;
+    if (n > 20) n = 20;
+    return n;
+  }
+
+  function imageForm(extra) {
+    const fd = new FormData();
+    fd.append("file", state.file);
+    fd.append("dither", $("dither").checked ? "1" : "0");
+    fd.append("label_mm", $("label_mm").value);
+    fd.append("fit", $("fit").value);
+    if (extra) Object.keys(extra).forEach((k) => fd.append(k, extra[k]));
+    return fd;
+  }
+
+  // ---------- preview ----------
+  let previewTimer, previewSeq = 0, previewUrl = null;
+
+  function showPreviewError(msg) {
+    $("preview").style.display = "none";
+    $("placeholder").style.display = "none";
+    const e = $("preview-err");
+    e.textContent = msg;
+    e.style.display = "block";
+    $("size-info").textContent = "";
+  }
+
+  function schedulePreview() {
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(updatePreview, 250);
+  }
+
+  async function updatePreview() {
+    const seq = ++previewSeq;
+    const img = $("preview");
+    const isImg = state.template === "image";
+
+    if (isImg && !state.file) {
+      img.style.display = "none";
+      $("preview-err").style.display = "none";
+      $("placeholder").textContent = "Kies eerst een afbeelding.";
+      $("placeholder").style.display = "";
+      $("size-info").textContent = "";
+      return;
+    }
+
+    try {
+      const res = isImg
+        ? await fetch("/api/preview-image", { method: "POST", body: imageForm() })
+        : await fetch("/api/preview", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body()),
+          });
+      if (seq !== previewSeq) return; // a newer request superseded this one
+      if (!res.ok) {
+        showPreviewError((await res.text()) || "Fout " + res.status);
+        return;
+      }
+      const blob = await res.blob();
+      if (seq !== previewSeq) return;
+      const url = URL.createObjectURL(blob);
+      img.onload = () => {
+        // Scale up ~3x with crisp pixels, but never wider than the container.
+        img.style.width = img.naturalWidth * 3 + "px";
+        $("size-info").textContent = img.naturalWidth + " × " + img.naturalHeight + " px";
+      };
+      img.src = url;
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      previewUrl = url;
+      img.style.display = "block";
+      $("placeholder").style.display = "none";
+      $("preview-err").style.display = "none";
+    } catch (e) {
+      if (seq === previewSeq) showPreviewError("Server niet bereikbaar");
+    }
+  }
+
+  // ---------- printing ----------
+  let printing = false;
+
+  function setPrinting(on) {
+    printing = on;
+    $("print").disabled = on;
+    $("print").classList.toggle("loading", on);
+    $("print-label").textContent = on ? "Bezig met afdrukken…" : "Afdrukken";
+  }
+
+  async function doPrint() {
+    if (printing) return;
+    if (state.template === "image" && !state.file) {
+      toast("Kies eerst een afbeelding.", true);
+      return;
+    }
+    setPrinting(true);
+    try {
+      const copies = clampCopies();
+      const density = parseInt($("density").value, 10);
+      let res;
+      if (state.template === "image") {
+        res = await fetch("/api/print-image", {
+          method: "POST",
+          body: imageForm({ copies: copies, density: density }),
+        });
+      } else {
+        const payload = Object.assign(body(), { copies: copies, density: density });
+        res = await fetch("/api/print", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+      }
+      let data = null;
+      try { data = await res.json(); } catch (e) {}
+      if (data && typeof data.ok === "boolean") {
+        toast(data.message || (data.ok ? "Afgedrukt!" : "Afdrukken mislukt."), !data.ok);
+      } else {
+        toast("Afdrukken mislukt (fout " + res.status + ").", true);
+      }
+      pollStatus();
+    } catch (e) {
+      toast("Server niet bereikbaar", true);
+    } finally {
+      setPrinting(false);
+    }
+  }
+
+  // ---------- status ----------
+  function renderStatus(s) {
+    const pill = $("pill");
+    pill.className = "pill";
+    if (!s) {
+      pill.textContent = "Server niet bereikbaar";
+    } else if (s.busy) {
+      pill.classList.add("busy");
+      pill.textContent = "Bezig…";
+    } else if (s.connected) {
+      pill.classList.add("ok");
+      pill.textContent = "Verbonden" + (s.battery != null ? " · " + s.battery + "%" : "");
+    } else {
+      pill.textContent = "Niet verbonden";
+    }
+    pill.title = s && s.error ? s.error : (s && s.name ? s.name : "");
+  }
+
+  async function pollStatus() {
+    try {
+      const res = await fetch("/api/status");
+      renderStatus(await res.json());
+    } catch (e) {
+      renderStatus(null);
+    }
+  }
+
+  async function connect() {
+    const btn = $("connect");
+    btn.disabled = true;
+    btn.classList.add("loading");
+    $("connect-label").textContent = "Verbinden…";
+    try {
+      const res = await fetch("/api/connect", { method: "POST" });
+      const s = await res.json();
+      renderStatus(s);
+      if (s.connected) toast("Printer verbonden" + (s.name ? ": " + s.name : ""));
+      else toast(s.error || "Kon niet verbinden met de printer.", true);
+    } catch (e) {
+      renderStatus(null);
+      toast("Server niet bereikbaar", true);
+    } finally {
+      btn.disabled = false;
+      btn.classList.remove("loading");
+      $("connect-label").textContent = "Verbinden";
+    }
+  }
+
+  // ---------- image input ----------
+  function setFile(f) {
+    if (!f) return;
+    if (!/^image\/(png|jpe?g)$/i.test(f.type)) {
+      toast("Alleen PNG of JPG afbeeldingen.", true);
+      return;
+    }
+    state.file = f;
+    $("drop-title").textContent = f.name;
+    $("drop-sub").textContent = "Klik of sleep om een andere te kiezen";
+    schedulePreview();
+  }
+
+  function setupDrop() {
+    const drop = $("drop"), file = $("file");
+    drop.addEventListener("click", () => file.click());
+    drop.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); file.click(); }
+    });
+    file.addEventListener("change", () => setFile(file.files[0]));
+    ["dragenter", "dragover"].forEach((ev) =>
+      drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+    ["dragleave", "drop"].forEach((ev) =>
+      drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+    drop.addEventListener("drop", (e) => setFile(e.dataTransfer.files[0]));
+  }
+
+  // ---------- toggles ----------
+  function syncToggle(id) {
+    const wrap = $("t-" + id === "t-dither" ? "t-dither" : "t-" + id);
+    wrap.classList.toggle("on", $(id).checked);
+  }
+
+  // ---------- favorites ----------
+  const FAV_KEY = "fichero-studio-favs";
+  const FAV_FIELDS = ["text", "subtext", "qr", "barcode", "label_mm", "fit", "align", "copies", "density"];
+
+  function loadFavs() {
+    try { return JSON.parse(store.get(FAV_KEY) || "[]") || []; } catch (e) { return []; }
+  }
+
+  function currentSettings() {
+    const s = { template: state.template === "image" ? "text" : state.template };
+    FAV_FIELDS.forEach((f) => { s[f] = $(f).value; });
+    TOGGLES.forEach((t) => { s[t] = $(t).checked; });
+    return s;
+  }
+
+  function favName(s) {
+    const base = (s.text || s.qr || s.barcode || s.subtext || "").replace(/\s+/g, " ").trim();
+    const kind = TEMPLATES.find((t) => t.id === s.template).label;
+    return base ? (base.length > 18 ? base.slice(0, 18) + "…" : base) : kind;
+  }
+
+  function applySettings(s) {
+    FAV_FIELDS.forEach((f) => { if (s[f] != null) $(f).value = s[f]; });
+    TOGGLES.forEach((t) => { $(t).checked = !!s[t]; syncToggle(t); });
+    setTemplate(s.template || "text");
+  }
+
+  function renderFavs() {
+    const box = $("favs");
+    const favs = loadFavs();
+    box.textContent = "";
+    if (!favs.length) {
+      const e = document.createElement("span");
+      e.className = "empty";
+      e.textContent = "Nog geen favorieten. Stel een label in en bewaar het.";
+      box.appendChild(e);
+      return;
+    }
+    favs.forEach((s, i) => {
+      const chip = document.createElement("span");
+      chip.className = "chip";
+      const load = document.createElement("button");
+      load.type = "button";
+      load.textContent = favName(s);
+      load.title = "Laad deze favoriet";
+      load.addEventListener("click", () => applySettings(s));
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "x";
+      del.textContent = "×";
+      del.title = "Verwijderen";
+      del.setAttribute("aria-label", "Verwijder favoriet");
+      del.addEventListener("click", () => {
+        const list = loadFavs();
+        list.splice(i, 1);
+        store.set(FAV_KEY, JSON.stringify(list));
+        renderFavs();
+      });
+      chip.append(load, del);
+      box.appendChild(chip);
+    });
+  }
+
+  function saveFav() {
+    const list = loadFavs();
+    list.push(currentSettings());
+    store.set(FAV_KEY, JSON.stringify(list.slice(-20)));
+    renderFavs();
+    toast("Favoriet bewaard");
+  }
+
+  // ---------- init ----------
+  function init() {
+    buildTiles();
+    setupDrop();
+
+    // Any change in a setting triggers a (debounced) preview.
+    ["text", "subtext", "qr", "barcode", "label_mm", "fit", "align", "bold", "border", "invert", "dither"]
+      .forEach((id) => {
+        $(id).addEventListener("input", schedulePreview);
+        $(id).addEventListener("change", schedulePreview);
+      });
+    [...TOGGLES, "dither"].forEach((id) =>
+      $(id).addEventListener("change", () => syncToggle(id)));
+
+    // Limit the textarea to 3 lines.
+    $("text").addEventListener("input", () => {
+      const lines = $("text").value.split("\n");
+      if (lines.length > 3) $("text").value = lines.slice(0, 3).join("\n");
+    });
+    $("copies").addEventListener("change", () => { $("copies").value = clampCopies(); });
+
+    $("print").addEventListener("click", doPrint);
+    $("connect").addEventListener("click", connect);
+    $("save-fav").addEventListener("click", saveFav);
+    document.addEventListener("keydown", (e) => {
+      if (e.ctrlKey && e.key === "Enter") { e.preventDefault(); doPrint(); }
+    });
+
+    setTemplate("text");
+    renderFavs();
+    pollStatus();
+    setInterval(pollStatus, 5000);
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
