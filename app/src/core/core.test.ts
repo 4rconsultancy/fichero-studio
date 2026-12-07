@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { code128, ean13, ean13Checksum, fitBars, fitQr, payload } from "./codes";
 import { LABEL_SIZES, geometry } from "./geometry";
+import { connectErrorCode } from "./printer";
 import { DEFAULT_SERIES, expandSeries } from "./templates";
 
 describe("geometry (calibrated on a real D11s)", () => {
@@ -50,5 +51,25 @@ describe("series", () => {
   it("expands {n} with padding", () => {
     const out = expandSeries({ id: "IT-{n}" }, { ...DEFAULT_SERIES, enabled: true, start: 8, count: 3, step: 2 });
     expect(out.map((v) => v.id)).toEqual(["IT-008", "IT-010", "IT-012"]);
+  });
+});
+
+describe("connect errors are explained, not all reported as 'no printer chosen'", () => {
+  const err = (name: string, message: string) => Object.assign(new Error(message), { name });
+  it("Web Bluetooth switched off in the browser (Brave)", () => {
+    expect(connectErrorCode(err("NotFoundError", "Web Bluetooth API globally disabled."))).toBe("btDisabled");
+  });
+  it("Bluetooth off on the computer", () => {
+    expect(connectErrorCode(err("NotFoundError", "Bluetooth adapter not available."))).toBe("btOff");
+  });
+  it("chooser closed without a choice", () => {
+    expect(connectErrorCode(err("NotFoundError", "User cancelled the requestDevice() chooser."))).toBe("cancelled");
+  });
+  it("blocked by the browser", () => {
+    expect(connectErrorCode(err("SecurityError", "Access to the feature \"bluetooth\" is disallowed by permissions policy."))).toBe("btBlocked");
+  });
+  it("anything else is generic", () => {
+    expect(connectErrorCode(err("TypeError", "boom"))).toBe("generic");
+    expect(connectErrorCode(null)).toBe("generic");
   });
 });
