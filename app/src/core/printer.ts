@@ -41,6 +41,21 @@ export class PrinterError extends Error {
 
 export const bluetoothAvailable = () => typeof navigator !== "undefined" && "bluetooth" in navigator;
 
+/**
+ * Map a failed requestDevice() to an error code the UI can explain.
+ * Chromium reports several different causes as NotFoundError, so the message decides.
+ */
+export function connectErrorCode(e: unknown): string {
+  const err = e as { name?: unknown; message?: unknown } | null;
+  const name = String(err?.name ?? "");
+  const msg = String(err?.message ?? "").toLowerCase();
+  if (msg.includes("globally disabled")) return "btDisabled"; // e.g. Brave: Web Bluetooth switched off
+  if (msg.includes("adapter not available")) return "btOff"; // Bluetooth off or missing on this computer
+  if (name === "NotFoundError") return "cancelled"; // chooser closed without a choice
+  if (name === "SecurityError" || name === "NotAllowedError") return "btBlocked";
+  return "generic";
+}
+
 export class FicheroPrinter extends EventTarget {
   private device: BluetoothDevice | null = null;
   private tx: BluetoothRemoteGATTCharacteristic | null = null;
@@ -64,8 +79,9 @@ export class FicheroPrinter extends EventTarget {
         filters: [{ namePrefix: "FICHERO" }, { namePrefix: "D11s" }],
         optionalServices: [SERVICE],
       });
-    } catch {
-      throw new PrinterError("cancelled");
+    } catch (e) {
+      console.warn("[Fichero Studio] requestDevice failed:", e);
+      throw new PrinterError(connectErrorCode(e));
     }
     await this.attach(device);
   }

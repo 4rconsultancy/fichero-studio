@@ -2,6 +2,7 @@
   import { onMount } from "svelte";
   import { type BuiltLabel, type LabelOptions, buildLabel, buildSeries, rasterOf } from "./core/engine";
   import { LABEL_SIZES } from "./core/geometry";
+  import { AgentPrinter, LOCAL_AGENT } from "./core/agent";
   import { FicheroPrinter, PrinterError, bluetoothAvailable } from "./core/printer";
   import { DEFAULT_SERIES, type Series, type Values, TEMPLATES, defaults, expandSeries, templateById } from "./core/templates";
   import { has, t } from "./i18n";
@@ -18,8 +19,9 @@
   import TemplatePicker from "./lib/TemplatePicker.svelte";
   import type { SavedLabel, UiOptions } from "./lib/types";
 
-  const btAvailable = bluetoothAvailable();
-  const printer = new FicheroPrinter();
+  // local build: the program on this computer does the Bluetooth, any browser works
+  const btAvailable = LOCAL_AGENT || bluetoothAvailable();
+  const printer = LOCAL_AGENT ? new AgentPrinter() : new FicheroPrinter();
 
   // ---------- state ----------
   let templateId = $state("text");
