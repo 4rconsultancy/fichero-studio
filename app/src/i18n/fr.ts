@@ -87,6 +87,8 @@ export const fr: Dict = {
   "err.btDisabled": "Le Bluetooth est désactivé dans ce navigateur. Brave le fait par défaut. Ouvrez Fichero Studio dans Chrome ou Edge, ou activez « Web Bluetooth » dans brave://flags.",
   "err.btOff": "Le Bluetooth est désactivé sur cet ordinateur. Activez le Bluetooth et réessayez.",
   "err.btBlocked": "Le navigateur bloque le Bluetooth pour cette page. Autorisez le Bluetooth dans les paramètres du site et réessayez.",
+  "err.notFound": "L’imprimante est introuvable. Vérifiez qu’elle est allumée et à proximité, et que le Bluetooth est activé sur cet ordinateur.",
+  "err.agentDown": "Le programme Fichero Studio ne tourne pas sur cet ordinateur. Relancez-le (double-clic sur « Fichero Studio ») et rechargez cette page.",
   "err.notConnected": "L’imprimante n’est pas connectée. Appuyez sur « Connecter l’imprimante » et réessayez.",
   "err.noPaper": "L’imprimante n’a plus d’étiquettes. Installez un nouveau rouleau et réessayez.",
   "err.coverOpen": "Le capot de l’imprimante est ouvert. Fermez-le et réessayez.",

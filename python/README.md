@@ -1,12 +1,20 @@
-# Fichero Studio – Python agent server
+# Fichero Studio – local program (full app + agent server)
 
-A small local server that lets **AI agents and scripts** print on a Fichero / D11s
-label printer. It owns the Bluetooth connection and exposes:
+A small local program for a Fichero / D11s label printer. It owns the Bluetooth
+connection of this computer and gives you:
 
+- the **full Fichero Studio app** on `http://127.0.0.1:8765` – the same app as the
+  hosted one, but it prints through this program instead of Web Bluetooth, so it
+  works in **any browser** (also Brave and Firefox) and without internet;
 - an **MCP server** (stdio) with the tools `printer_status`, `connect_printer`,
-  `preview_label`, `print_label`, `print_image`;
-- an **HTTP API** on `http://127.0.0.1:8765` (`/docs` has the OpenAPI page);
-- a minimal web page for quick prints.
+  `preview_label`, `print_label`, `print_image`, so AI agents and scripts can print;
+- an **HTTP API** (`/docs` has the OpenAPI page);
+- the small built-in page for quick prints on `/simple`.
+
+On Windows: double-click `start.bat`. The browser opens by itself.
+
+The app in `static/app` is a build of `../app`. After changing the app, rebuild it with
+`cd app && npm run build:local` and commit the result.
 
 It uses the same calibrated geometry as the web app (`fit: "max"` or `"center"`).
 

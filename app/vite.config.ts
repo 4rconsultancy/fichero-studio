@@ -3,11 +3,17 @@ import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { VitePWA } from "vite-plugin-pwa";
 
 // BASE is set by the GitHub Pages workflow (e.g. /fichero-studio/)
-export default defineConfig({
+// Mode "desktop" (npm run build:local) builds the UI for the Python program in ../python:
+// it prints through that program instead of Web Bluetooth, and needs no service worker.
+export default defineConfig(({ mode }) => {
+  const LOCAL = mode === "desktop";
+  return {
   base: process.env.BASE ?? "./",
+  define: { "import.meta.env.VITE_LOCAL_AGENT": JSON.stringify(LOCAL ? "1" : "") },
+  build: LOCAL ? { outDir: "../python/static/app", emptyOutDir: true } : {},
   plugins: [
     svelte(),
-    VitePWA({
+    !LOCAL && VitePWA({
       registerType: "autoUpdate",
       includeAssets: ["icon.svg"],
       manifest: {
@@ -26,4 +32,5 @@ export default defineConfig({
       workbox: { globPatterns: ["**/*.{js,css,html,svg,png,woff2}"] },
     }),
   ],
+};
 });

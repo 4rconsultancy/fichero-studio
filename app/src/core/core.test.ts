@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { code128, ean13, ean13Checksum, fitBars, fitQr, payload } from "./codes";
 import { LABEL_SIZES, geometry } from "./geometry";
+import { toBase64 } from "./agent";
 import { connectErrorCode } from "./printer";
 import { DEFAULT_SERIES, expandSeries } from "./templates";
 
@@ -71,5 +72,13 @@ describe("connect errors are explained, not all reported as 'no printer chosen'"
   it("anything else is generic", () => {
     expect(connectErrorCode(err("TypeError", "boom"))).toBe("generic");
     expect(connectErrorCode(null)).toBe("generic");
+  });
+});
+
+describe("local agent transport", () => {
+  it("encodes raster bytes as base64, also for large pages", () => {
+    expect(toBase64(new Uint8Array([0, 255, 16]))).toBe("AP8Q");
+    const big = new Uint8Array(100000).fill(0xaa);
+    expect(atob(toBase64(big)).length).toBe(100000);
   });
 });

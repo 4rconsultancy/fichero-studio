@@ -87,6 +87,8 @@ export const nl: Dict = {
   "err.btDisabled": "Bluetooth staat uit in deze browser. Brave doet dit standaard. Open Fichero Studio in Chrome of Edge, of zet “Web Bluetooth” aan in brave://flags.",
   "err.btOff": "Bluetooth staat uit op deze computer. Zet Bluetooth aan en probeer het opnieuw.",
   "err.btBlocked": "De browser blokkeert Bluetooth voor deze pagina. Sta Bluetooth toe in de site-instellingen en probeer het opnieuw.",
+  "err.notFound": "De printer is niet gevonden. Controleer of hij aan staat en dichtbij is, en of Bluetooth op deze computer aan staat.",
+  "err.agentDown": "Het programma Fichero Studio draait niet op deze computer. Start het opnieuw (dubbelklik op “Fichero Studio”) en laad deze pagina opnieuw.",
   "err.notConnected": "De printer is niet verbonden. Druk op “Printer verbinden” en probeer het opnieuw.",
   "err.noPaper": "De printer heeft geen labels meer. Plaats een nieuwe rol en probeer het opnieuw.",
   "err.coverOpen": "Het deksel van de printer staat open. Sluit het en probeer het opnieuw.",

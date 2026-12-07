@@ -58,6 +58,7 @@ class PrinterService:
         self.battery: int | None = None
         self.state = "niet verbonden"
         self.error: str | None = None
+        self.error_code: str | None = None
         self.busy = False
         self._last_used = 0.0
         self._last_poll = 0.0
@@ -136,6 +137,7 @@ class PrinterService:
             "battery": self.battery,
             "state": self.state if self.connected or self.busy else ("niet verbonden" if not self.error else "fout"),
             "error": self.error,
+            "error_code": self.error_code,
         }
 
     async def connect(self) -> dict:
@@ -143,10 +145,11 @@ class PrinterService:
             try:
                 self.busy = True
                 await self._ensure()
-                self.error = None
+                self.error = self.error_code = None
                 self._last_used = time.monotonic()
             except Exception as e:
                 self.error = _friendly(e)
+                self.error_code = error_code(e)
             finally:
                 self.busy = False
         return self.status()
@@ -162,17 +165,25 @@ class PrinterService:
     async def print_label(self, landscape: Image.Image, copies: int = 1, density: int = 2,
                           paper: int = PAPER_GAP) -> str:
         copies = max(1, min(int(copies), 50))
-        density = max(0, min(int(density), 2))
         img = to_print_orientation(landscape.convert("L"))
         if img.width != HEAD_PX:
             raise ValueError("internal: raster must be 96 px wide")
         bits = img.point(lambda v: 1 if v < 128 else 0, "1")
-        rows = bits.height
-        raster = bits.tobytes()
+        await self.print_raster([(bits.height, bits.tobytes())] * copies, density, paper)
+        return f"{copies} label{'s' if copies > 1 else ''} afgedrukt"
+
+    async def print_raster(self, pages: list[tuple[int, bytes]], density: int = 2,
+                           paper: int = PAPER_GAP) -> None:
+        """Print ready-made raster pages: (rows, data) with 12 bytes per 96-dot row, bit 1 = black."""
+        density = max(0, min(int(density), 2))
+        for rows, raster in pages:
+            if rows < 1 or len(raster) != rows * BYTES_PER_ROW:
+                raise ValueError("raster must be 12 bytes per row")
 
         async with self._lock:
             self.busy = True
             self.error = None
+            self.error_code = None
             try:
                 for attempt in (1, 2):
                     try:
@@ -184,7 +195,7 @@ class PrinterService:
                         await self._disconnect()
                 await pc.set_density(density)
                 await asyncio.sleep(DELAY_AFTER_DENSITY)
-                for _ in range(copies):
+                for rows, raster in pages:
                     st = await pc.get_status()
                     if not st.ok:
                         raise PrinterNotReady(f"Printer niet klaar: {st}")
@@ -202,13 +213,36 @@ class PrinterService:
                     await pc.stop_print()
                 await self._refresh(pc)
                 self._last_used = time.monotonic()
-                return f"{copies} label{'s' if copies > 1 else ''} afgedrukt"
             except Exception as e:
                 self.error = _friendly(e)
+                self.error_code = error_code(e)
                 await self._disconnect()
                 raise PrinterError(self.error) from e
             finally:
                 self.busy = False
+
+    async def disconnect(self) -> dict:
+        async with self._lock:
+            await self._disconnect()
+            self.state = "niet verbonden"
+            self.error = self.error_code = None
+        return self.status()
+
+
+def error_code(e: BaseException) -> str:
+    """Stable code for the web app, which has its own translated messages (err.<code>)."""
+    msg = " ".join(str(x) for x in (e, e.__cause__) if x).lower()
+    if "no paper" in msg:
+        return "noPaper"
+    if "cover open" in msg:
+        return "coverOpen"
+    if "overheat" in msg:
+        return "overheated"
+    if "no fichero" in msg or "not found" in msg or "niet gevonden" in msg:
+        return "notFound"
+    if "bluetooth" in msg and ("off" in msg or "not available" in msg or "radio" in msg or "adapter" in msg):
+        return "btOff"
+    return "generic"
 
 
 def _friendly(e: Exception) -> str:

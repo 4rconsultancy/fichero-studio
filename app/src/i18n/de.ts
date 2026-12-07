@@ -87,6 +87,8 @@ export const de: Dict = {
   "err.btDisabled": "Bluetooth ist in diesem Browser ausgeschaltet. Brave macht das standardmäßig. Öffne Fichero Studio in Chrome oder Edge oder aktiviere „Web Bluetooth“ in brave://flags.",
   "err.btOff": "Bluetooth ist auf diesem Computer ausgeschaltet. Schalte Bluetooth ein und versuche es erneut.",
   "err.btBlocked": "Der Browser blockiert Bluetooth für diese Seite. Erlaube Bluetooth in den Website-Einstellungen und versuche es erneut.",
+  "err.notFound": "Der Drucker wurde nicht gefunden. Prüfe, ob er eingeschaltet und in der Nähe ist und ob Bluetooth auf diesem Computer eingeschaltet ist.",
+  "err.agentDown": "Das Programm Fichero Studio läuft nicht auf diesem Computer. Starte es erneut (Doppelklick auf „Fichero Studio“) und lade diese Seite neu.",
   "err.notConnected": "Der Drucker ist nicht verbunden. Klicke auf „Drucker verbinden“ und versuche es erneut.",
   "err.noPaper": "Dem Drucker sind die Etiketten ausgegangen. Lege eine neue Rolle ein und versuche es erneut.",
   "err.coverOpen": "Die Abdeckung des Druckers ist offen. Schließe sie und versuche es erneut.",

@@ -91,6 +91,8 @@ export const en = {
   "err.btDisabled": "Bluetooth is switched off in this browser. Brave does this by default. Open Fichero Studio in Chrome or Edge, or switch on “Web Bluetooth” in brave://flags.",
   "err.btOff": "Bluetooth is switched off on this computer. Switch Bluetooth on and try again.",
   "err.btBlocked": "The browser blocked Bluetooth for this page. Allow Bluetooth in the site settings and try again.",
+  "err.notFound": "The printer was not found. Check that it is switched on and nearby, and that Bluetooth is on for this computer.",
+  "err.agentDown": "The Fichero Studio program on this computer is not running. Start it again (double-click “Fichero Studio”) and reload this page.",
   "err.notConnected": "The printer is not connected. Press “Connect printer” and try again.",
   "err.noPaper": "The printer is out of labels. Load a new roll and try again.",
   "err.coverOpen": "The printer cover is open. Close it and try again.",
